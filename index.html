@@ -1,0 +1,377 @@
+<!doctype html><html lang="pl"><meta charset=utf-8><meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no"><title>Bitdrop • Gra rytmiczna</title>
+<script>
+// Jeśli chcesz ustawić własną kolejność, wpisz nazwy plików, np. ["Intro.mp3","Druga nuta.mp3"].
+// Pusta lista oznacza automatyczne wykrywanie plików w głównym folderze publicznego repozytorium GitHub Pages.
+const playlist=[]
+</script><style>
+*{box-sizing:border-box}
+body{margin:0;color:#f7f6ff;background:radial-gradient(ellipse at 30% 45%,#22194688,transparent 58%),#090a14;font:16px Arial,sans-serif;min-height:100dvh}
+button,input{font:inherit}
+button{cursor:pointer;color:inherit;background:none;border:0;font-weight:700;touch-action:manipulation}
+button:hover{filter:brightness(1.2);background-color:#ffffff0d}
+button:disabled{opacity:.5}
+#stars{position:fixed;inset:0;pointer-events:none;z-index:-1}
+header,main,.row,.stats{display:flex;align-items:center;justify-content:space-between}
+header{height:76px;padding:0 5%;border-bottom:1px solid #ffffff10}
+.logo,h1{font-weight:1000;font-style:italic;letter-spacing:-.06em;transform:skew(-4deg)}
+.logo{font-size:23px;display:flex;align-items:center;gap:10px}
+em{color:#55ffcf;font-style:inherit}
+svg{vertical-align:middle}
+header button{border:1px solid #353447;border-radius:50%;width:40px;height:40px;margin-left:9px;font-size:19px}
+main{max-width:1000px;width:90%;margin:auto;min-height:calc(100dvh - 76px);gap:8%;padding:28px 0}
+#board{position:relative;width:49%;height:min(76dvh,730px);min-height:490px;border-radius:24px;overflow:hidden;border:1px solid #494264;background:#0d0e20;box-shadow:0 20px 70px #0006,0 0 60px #7f48ff14}
+canvas{width:100%;height:100%;display:block;touch-action:none}
+section{width:43%}
+h1{font-size:clamp(54px,6.6vw,88px);line-height:1;margin:0 0 12px;width:fit-content}
+p{color:#b4b1ca;line-height:1.55;margin:0 0 30px}
+.label{font-size:11px;font-weight:800;letter-spacing:2px;color:#acaac4;margin:26px 0 12px}
+small{color:#aaa7c0;display:block;margin-top:6px;font-size:13px}
+#listen{color:#5fffd1;padding:10px}
+.wide{width:100%;border-radius:13px;height:54px}
+.wide svg{margin-right:8px}
+#play,.primary{background:#56ffce;color:#081d1c;font-size:19px;height:62px;margin-top:26px;box-shadow:0 6px 26px #45ffca1c}
+#play:hover,.primary:hover{background:#83ffdf}
+.hint{text-align:center;font-size:13px;color:#9896af;margin:17px 0 0}
+dialog{background:#17162b;color:white;border:1px solid #494264;border-radius:22px;width:min(90%,400px);padding:28px}
+dialog::backdrop{background:#040411c9;backdrop-filter:blur(7px)}
+dialog p{margin:14px 0}
+dialog h2{margin:0}
+.stats{text-align:center;margin:24px 0}
+.stats b{font-size:23px}
+body.game section,body.game #help{display:none}
+body.game main{justify-content:center;min-height:0;padding:0}
+body.game #board{height:calc(100dvh - 78px);min-height:0;width:min(100%,520px)}
+body.game #hud,body.game #pause{display:inline-block}
+#hud{font-size:20px;font-weight:bold;font-variant-numeric:tabular-nums}
+#message{font-size:14px;color:#ff9bcc;margin-top:8px}
+
+@media(max-width:740px){header{height:60px}
+main{flex-direction:column;padding:15px 0 26px;gap:20px}
+#board{width:100%;height:24dvh;min-height:145px;border-radius:16px}
+section{width:100%}
+h1{font-size:48px;margin:0 auto 6px}
+section p{text-align:center;font-size:14px;margin-bottom:12px}
+.label{margin:16px 0 8px}
+.wide{height:46px}
+#play{margin-top:16px;height:54px}
+.hint{margin-top:10px}
+body.game #board{height:calc(100dvh - 60px)}
+body.game main{width:100%}
+.logo{font-size:18px}
+}
+
+
+label.label{display:block;margin:15px 0 7px}
+
+input,select{background:#17162b;color:white;border:1px solid #494264;border-radius:12px;padding:13px;width:100%;min-width:0;font:inherit}
+
+input:focus,select:focus{outline:2px solid #55ffce}
+
+#listen,#reload{flex:none;border-radius:10px;border:1px solid #494264;margin-left:9px;width:48px;height:48px}
+
+#reload{height:32px;width:36px;color:#55ffce}
+
+#top{border-top:1px solid #37344e;margin-top:18px;padding-top:12px}
+
+#top .label{margin:0;color:#55ffce}
+
+ol{max-height:160px;overflow:auto;padding:0;margin:6px 0}
+
+li{display:flex;align-items:center;padding:8px 4px;gap:12px;border-bottom:1px solid #ffffff0f;font-size:15px}
+
+li span{color:#9896af;width:24px}
+
+li:first-child,li:first-child span{color:#ffdc81}
+
+li strong{margin-left:auto}
+
+#result{color:#55ffce}
+
+section p{margin-bottom:15px}
+
+@media(max-width:740px){body:not(.game) #board{height:17dvh;min-height:110px}
+}
+
+body.game #board{border-radius:0;border-bottom:0;height:calc(100dvh - 76px)}
+
+@media(max-width:740px){body.game #board{height:calc(100dvh - 60px)}
+}
+
+#hud{line-height:1.05;text-align:center}
+
+#hud b{display:block;color:#55ffcf;font-size:13px;margin-top:3px}
+
+@media(max-width:390px){body.game .logo{font-size:0;gap:0}
+body.game header button{margin-left:4px}
+}
+
+#hud,#pause,[hidden]{display:none}
+body.game{overflow:hidden}
+body.game main{gap:0}
+#nick{font-size:16px}
+#link{color:#55ffcf;font-size:13px;display:inline-block;margin-top:12px}</style>
+<div id="stars"></div>
+<header><div class="logo"><svg width="32" height="32" viewBox="0 0 32 32"><path stroke="#55ffcf" stroke-width="5" stroke-linecap="round" d="M4 14v6m8-15v22m8-17v13m8-10v5"/></svg>BITDROP</div><span id="hud">0</span><div><button id="help" aria-label="Jak grać">?</button><button id="sound" aria-label="Dźwięk"></button><button id="pause" aria-label="Pauza">Ⅱ</button></div></header>
+<main><div id="board"><canvas></canvas></div>
+<section><h1>BIT<em>DROP</em></h1><p>Zbijaj kafelki, zanim któryś dotknie dołu ekranu.</p>
+<label class="label" for="song">UTWÓR</label>
+<div class="row"><select id="song" disabled></select><button id="listen" disabled aria-label="Odsłuch">▶</button></div>
+<label class="label" for="nick">TWÓJ NICK</label>
+<input id="nick" required minlength="2" maxlength="16" autocomplete="nickname" placeholder="Wpisz nick" autocapitalize="off" spellcheck="false">
+<small>Nick będzie widoczny w rankingu. Użyj 2–16 liter, cyfr, _ lub -.</small>
+<div id="message" role="status"></div>
+<button disabled id="play" class="wide">▶ &nbsp; Zagraj</button><p class="hint">Dotykaj kafelków lub używaj klawiszy D F J K</p><div id="top"><div class="row"><div class="label">TOP 10 · WYBRANY UTWÓR</div><button id="reload" aria-label="Odśwież ranking">↻</button></div>
+<ol id="rows"></ol><small id="status" role="status"></small><a id="link" target="_blank" rel="noopener">Otwórz ranking utworu ↗</a></div></section></main>
+<dialog><h2></h2><div id="info"></div><button id="again" class="wide primary"></button><button class="wide" id="home">Wróć do menu</button></dialog>
+<script type="module">
+
+const $=s=>document.querySelector(s),c=$('canvas'),g=c.getContext('2d'),dlg=$('dialog'),colors=['#aa79ff','#4deaff','#54ffbc','#ff71be'],keys='DFJK';
+const travel = 2
+const lanes = [0,2,1,3,2,0,1,2,3,1,0,3,1,2,0,3]
+const lane = i => lanes[i % lanes.length]
+function newRound() {
+  let base = 1, target = 1, changed = 0
+  function speed(t) {
+    const x = Math.max(0, Math.min(1, (t-changed)/.8))
+    return base + (target-base)*x*x*(3-2*x)
+  }
+  return {
+    bottom(beat,t) { return .68+(t-beat)*speed(t)/travel },
+    hit(count,t) {
+      if(count%5===0) {
+        base=speed(t)
+        changed=t
+        target=Math.min(3,1+.05*(count/5))
+      }
+      return target
+    }
+  }
+}
+
+let stars='';for(let i=0;i<190;i++)stars+='<i style="position:absolute;background:#cccaff;opacity:'+Math.random()*.42+';width:2px;height:2px;left:'+Math.random()*99+'%;top:'+Math.random()*99+'%"></i>';$('#stars').innerHTML=stars;
+let ac,gain,master,source,buffer,demo,muted=false,mode='menu',start,notes,idx,score,combo,hits,flash=[],w,h
+let songs=[],song,run,round,taps,targetSpeed,busy=false,revision=0
+const nick=$('#nick'),select=$('#song')
+try{nick.value=localStorage.getItem('bitdropNick')||''}catch{}
+function audio(){if(!ac){ac=new AudioContext();gain=ac.createGain();master=ac.createGain();gain.connect(master).connect(ac.destination)}ac.resume();master.gain.value=muted?0:.85}
+function soundIcon(){$('#sound').innerHTML='<svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 9h4l5-4v14l-5-4H3z '+(muted?'M16 9l6 6m0-6-6 6':'M16 8q4 4 0 8m3-11q7 7 0 14')+'"/></svg>'}soundIcon();
+$('#sound').onclick=()=>{muted=!muted;soundIcon();if(ac)master.gain.value=muted?0:.85};
+function synth(){
+let r=24000,b=ac.createBuffer(1,32*r,r),a=b.getChannelData(0);
+for(let k=0;k<128;k++){
+let root=[110,87.307,130.81,98][Math.floor(k/8)%4],f=root*2*[1,1.5,2,2.3784,3,2,1.5,2][k%8];
+for(let j=0;j<r*.49&&k*r/4+j<a.length;j++){
+let t=j/r,x=6.283185*t,n=Math.random()*2-1;
+a[k*r/4+j]+=.22*Math.sin(x*f+.42*Math.sin(x*f*2))*Math.exp(-8*t)+.09*n*Math.exp(-65*t)+(k%2?0:.21*Math.sin(x*root/2)*Math.exp(-4*t)+.46*Math.sin(x*52+12*(1-Math.exp(-45*t)))*Math.exp(-15*t))+(k%4==2?.2*n*Math.exp(-22*t):0)
+}}return b}
+function stop(){if(source){source.onended=null;source.stop();source=null}$('#listen').textContent='▶'}
+function prepare(){audio();stop();gain.gain.cancelScheduledValues(ac.currentTime);gain.gain.value=1;source=ac.createBufferSource();source.buffer=buffer;source.connect(gain)}
+const BOARD='https://bitdrop-top-84mj.swiftauk1024.chatgpt.site'
+async function api(path,body) {
+  const res=await fetch(BOARD+'/api/'+path,body?{signal:AbortSignal.timeout(12000),
+    method:'POST',headers:{'Content-Type':'text/plain'},body:JSON.stringify(body)
+  }:{cache:'no-store'})
+  if(!res.ok)throw Error('API '+res.status)
+  return res.json()
+}
+function render(rows){
+  $('#rows').replaceChildren()
+  $('#status').textContent=rows.length?'':'Brak wyników. Ustanów pierwszy rekord!'
+  rows.forEach(({nick,score},i)=>{
+    const row=document.createElement('li')
+    for(const [tag,value] of [['span',i+1],['b',nick],['strong',score.toLocaleString('pl')+' pkt']]){
+      const cell=document.createElement(tag)
+      cell.textContent=value
+      row.append(cell)
+    }
+    $('#rows').append(row)
+  })
+}
+async function ranking(){
+  if(!song)return
+  $('#link').href=BOARD+'/#'+song.id
+  const id=++revision
+  $('#rows').replaceChildren()
+  $('#status').textContent='Pobieram wyniki…'
+  try{
+    const rows=await api('top?song='+song.id)
+    if(revision===id)render(rows)
+  }catch{if(revision===id)$('#status').textContent='Nie udało się odczytać rankingu. Kliknij ↻.'}
+}
+function lock(value){
+  busy=value
+  for(const key of ['#play','#listen','#song','#nick','#help','#again','#home'])$(key).disabled=value
+}
+select.onchange=()=>{
+  stop()
+  buffer=null
+  song=songs[select.selectedIndex]
+  $('#message').textContent=''
+  ranking()
+}
+$('#reload').onclick=ranking
+
+async function init(){
+  songs=[{id:'demo',name:'Neon Sunset',beats:Array.from({length:64},(_,i)=>i/2)}]
+  select.add(new Option('Neon Sunset','demo'))
+  select.selectedIndex=0
+  select.onchange()
+  lock(false)
+  const host=location.hostname
+  let names=playlist
+  if(!names.length&&host.endsWith('.github.io')){
+    const owner=host.split('.')[0]
+    const repo=location.pathname.split('/').filter(Boolean).filter(v=>v!=='index.html')[0]||host
+    const key='tracks:'+owner+'/'+repo
+    try{
+      const res=await fetch('https://api.github.com/repos/'+owner+'/'+repo+'/contents/',{signal:AbortSignal.timeout(9000)})
+      if(!res.ok)throw Error()
+      const files=await res.json()
+      names=files.filter(f=>f.type==='file'&&/\.(mp3|wav|m4a|ogg|flac)$/i.test(f.name)).map(f=>f.name)
+      try{localStorage.setItem(key,JSON.stringify(names))}catch{}
+    }catch{
+      try{names=JSON.parse(localStorage.getItem(key)||'[]')}catch{}
+      if(!names.length)$('#message').textContent='Nie udało się pobrać listy utworów. Demo jest dostępne.'
+    }
+  }
+  for(const file of names){
+    const bytes=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(new URL(encodeURIComponent(file),location.href).href))
+    const id=Array.from(new Uint8Array(bytes),v=>v.toString(16).padStart(2,'0')).join('')
+    const name=file.replace(/[.][^.]+$/,'')
+    songs.push({id,name,file})
+    select.add(new Option(name,id))
+  }
+}
+async function load(){
+  audio()
+  stop()
+  if(buffer)return
+  if(song.id==='demo'){buffer=demo??=synth();return}
+  const res=await fetch(encodeURIComponent(song.file))
+  if(!res.ok)throw Error()
+  const b=await ac.decodeAudioData(await res.arrayBuffer())
+  const beats=detect(b)
+  if(!beats.length)throw Error()
+  song.beats=beats
+  buffer=b
+}
+$('#listen').onclick=async()=>{
+  if(source)return stop()
+  lock(true)
+  $('#message').textContent='Wczytuję…'
+  try{
+    await load()
+    prepare()
+    source.onended=stop
+    source.start()
+    $('#listen').textContent='Ⅱ'
+    $('#message').textContent=''
+  }catch{$('#message').textContent='Nie udało się odtworzyć utworu.'}
+  finally{lock(false)}
+}
+async function play(){
+  if(busy||!song||mode==='game'||mode==='pause')return
+  const player=nick.value.trim().normalize('NFC')
+  if(!/^[\p{L}\p{N}_-]{2,16}$/u.test(player)){
+    $('#message').textContent='Wpisz nick zgodny z opisem powyżej.'
+    nick.focus()
+    return
+  }
+  try{localStorage.setItem('bitdropNick',player)}catch{}
+  lock(true)
+  dlg.close()
+  mode='menu'
+  document.body.className=''
+  $('#message').textContent='Przygotowuję grę…'
+  try{
+    await load()
+    try{run=await api('start',{song:song.id,nick:player,beats:song.beats})}
+    catch{run=null}
+    prepare()
+    notes=song.beats.map((t,i)=>({t,l:lane(i)}))
+    round=newRound()
+    taps=[]
+    idx=score=combo=hits=0
+    flash=[]
+    targetSpeed=1
+    updateHud()
+    start=ac.currentTime+travel*.68+.35
+    source.start(start)
+    mode='game'
+    document.body.className='game'
+    $('#message').textContent=''
+    if(document.hidden)pause()
+  }catch{$('#message').textContent='Nie udało się rozpocząć gry. Sprawdź połączenie lub wybierz inny utwór.'}
+  finally{lock(false)}
+}
+$('#play').onclick=play
+nick.onkeydown=e=>{if(e.key==='Enter'){nick.blur();play()}}
+init()
+function popup(title,body,label,action){$('h2').textContent=title;$('#info').innerHTML=body;$('#again').textContent=label;$('#again').onclick=action;dlg.showModal()}
+$('#help').onclick=()=>{stop();$('#home').hidden=true;popup('Jak grać?','<p>Klikaj lub dotykaj spadających kafelków w dowolnej kolejności. Każdy daje 100 punktów. Co 500 punktów kafelki przyspieszają o 5% początkowej prędkości, maksymalnie do ×3. Muzyka zachowuje swoje tempo. Gdy choć jeden dotknie dołu ekranu, przegrywasz.</p><p>Klawisze D, F, J, K zbijają najniższy widoczny kafelek na odpowiednim torze od lewej. Spacja włącza pauzę.</p><p>Wybierz utwór i wpisz nick. W rankingu zostaje najlepszy wynik dla danego nicku i utworu.</p>','Rozumiem',()=>dlg.close())};
+function pause(){if(mode!='game')return;mode='pause';ac.suspend();$('#home').hidden=false;popup('Pauza','<p>Seria × '+combo+' &nbsp; • &nbsp; '+score+' pkt</p>','Graj dalej',resume)}
+function resume(){dlg.close();ac.resume();mode='game'}
+$('#pause').onclick=pause;document.onvisibilitychange=()=>{if(document.hidden)pause()};
+$('#home').onclick=()=>{stop();ac?.resume();dlg.close();mode='menu';document.body.className='';ranking()};
+dlg.oncancel=e=>{e.preventDefault();if(mode=='pause')resume();else $('#home').click()};
+async function finish(lost){
+  mode='done'
+  stop()
+  $('#home').hidden=false
+  popup(lost?'Koniec gry':'Utwór ukończony!',
+    (lost?'<p>Kafelek dotknął dołu ekranu.</p>':'')+
+    '<div class="stats"><div><b>'+score+'</b><small>Punkty</small></div><div><b>'+hits+' / '+notes.length+'</b><small>Zbite kafelki</small></div></div><p id="result"></p>',
+    'Zagraj ponownie',play)
+  const result=$('#result'),track=song.id
+  if(!hits){result.textContent='Zbij kafelek, aby wejść do rankingu.';return}
+  if(!run){result.textContent='Gra offline. Wynik nie trafił do rankingu.';return}
+  result.textContent='Zapisuję wynik…'
+  try{
+    const {improved}=await api('finish',{token:run.token,taps})
+    result.textContent=improved?'Nowy rekord dla tego nicku!':'Poprzedni rekord pozostaje w rankingu.'
+    if(song.id===track)ranking()
+  }catch{result.textContent='Nie udało się zapisać wyniku.'}
+}
+function updateHud(){
+ $('#hud').innerHTML=score.toLocaleString('pl')+'<b>⚡ ×'+targetSpeed.toFixed(2).replace('.',',')+'</b>'
+}
+function bottom(n,t){return round.bottom(n.t,t)}
+function expired(t){if(idx<notes.length&&bottom(notes[idx],t)>=1){finish(true);return true}return false}
+function tileHeight(){return Math.min(h*.195,w*.33)}
+function tap(l,y){
+ if(mode!='game')return;let t=ac.currentTime-start;if(expired(t))return;
+ for(let i=idx;i<notes.length;i++){
+ let n=notes[i],b=h*bottom(n,t);if(b<=0)break;
+ if(n.hit||n.l!==l||(y!==undefined&&(y>b+5||y<b-tileHeight()-5)))continue;
+ n.hit=true;flash[l]=t;hits++;combo=hits;score=hits*100;taps.push([i,t]);targetSpeed=round.hit(hits,t);updateHud();
+ while(notes[idx]?.hit)idx++;break
+ }}
+c.onpointerdown=e=>{e.preventDefault();let rect=c.getBoundingClientRect();tap(Math.floor((e.clientX-rect.left)*4/rect.width),e.clientY-rect.top)};
+document.onkeydown=e=>{if(e.repeat)return;if(e.code=='Space'&&['game','pause'].includes(mode)){e.preventDefault();mode=='game'?pause():resume()}else if(mode=='game'&&keys.includes(e.key.toUpperCase()))tap(keys.indexOf(e.key.toUpperCase()))};
+function box(x,y,a,b,r,color){g.fillStyle=color;g.beginPath();g.roundRect(x,y,a,b,r);g.fill()}
+function draw(ms){
+requestAnimationFrame(draw);if(mode=='pause'||mode=='done')return;
+let ratio=Math.min(2,devicePixelRatio);if(w!=c.clientWidth||h!=c.clientHeight){w=c.clientWidth;h=c.clientHeight;c.width=w*ratio;c.height=h*ratio;g.scale(ratio,ratio)}
+let idle=mode=='menu',mini=h<300&&idle,t=idle?ms/1000:ac.currentTime-start,L=w/4,H=tileHeight();
+g.clearRect(0,0,w,h);g.textAlign='center';g.textBaseline='middle';
+for(let i=0;i<4;i++){let x=i*L,col=colors[i],lit=!idle&&t-flash[i]<.14;
+let bg=g.createLinearGradient(0,0,0,h);bg.addColorStop(0,col+'05');bg.addColorStop(1,col+(lit?'77':'20'));g.fillStyle=bg;g.fillRect(x,0,L,h);g.fillStyle='#ffffff18';g.fillRect(x,0,1,h);
+g.font='bold '+(mini?14:22)+'px Arial';g.fillStyle=col+'aa';g.fillText(keys[i],x+L/2,h-(mini?12:26))}
+function tile(l,b){let col=colors[l],x=l*L+L*.045,a=L*.91,y=b-H;
+g.shadowBlur=16;g.shadowColor=col+'66';let fill=g.createLinearGradient(0,y,0,b);fill.addColorStop(0,col);fill.addColorStop(1,col+'be');box(x,y,a,H,12,fill);g.shadowBlur=0;box(x+7,y+3,a-14,3,2,'#ffffff77');box(x+a*.35,y+H*.5-2,a*.3,4,2,'#10102042')}
+if(idle){[2,0,3,1,2,0].forEach((l,i)=>tile(l,h*(.12+i*.139+.019*Math.sin(t*1.6+i))))}
+else{
+if(expired(t))return;
+if(idx===notes.length&&t>=buffer.duration)return finish(false);
+for(let i=idx;i<notes.length;i++){let n=notes[i],b=h*bottom(n,t);if(b<=0)break;if(!n.hit)tile(n.l,b)}
+box(0,0,w*Math.max(0,Math.min(1,t/buffer.duration)),5,2,'#55ffcf');}}
+requestAnimationFrame(draw)
+function analyze(b){
+let a=b.getChannelData(0),step=Math.round(b.sampleRate*.01),v=[],prev=0,low=0,last=0;
+for(let i=0;i+step<a.length;i+=step){let e=0;for(let j=i;j<i+step;j++){let x=a[j];low+=.025*(x-low);e+=Math.abs(x)+2*Math.abs(low)+3*Math.abs(x-last);last=x}
+e=Math.log(1+e/step*30);v.push(Math.max(0,e-prev));prev=e}
+let out=[];for(let i=0;i<v.length;i++){let sum=0;for(let j=Math.max(0,i-24);j<i+24&&j<v.length;j++)sum+=v[j];if(v[i]>.009+sum/32&&v[i]>=(v[i-1]||0)&&v[i]>(v[i+1]||0))out.push({t:i*step/b.sampleRate,p:v[i]})}return out}
+function detect(buffer){const peaks=analyze(buffer);let times=[];let gap=.33,taken=new Uint8Array(Math.ceil(buffer.duration*100)+2);
+for(let {t} of [...peaks].sort((a,b)=>b.p-a.p)){let i=Math.round(t*100),d=Math.round(gap*100);if(!taken[i]){times.push(t);taken.fill(1,Math.max(0,i-d+1),i+d)}}times.sort((a,b)=>a-b);return times}
+
+</script></html>
