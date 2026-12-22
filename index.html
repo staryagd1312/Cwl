@@ -109,9 +109,16 @@ body.game header button{margin-left:4px}
 body.game{overflow:hidden}
 body.game main{gap:0}
 #nick{font-size:16px}
-#link{color:#55ffcf;font-size:13px;display:inline-block;margin-top:12px}</style>
+#link{color:#55ffcf;font-size:13px;display:inline-block;margin-top:12px}
+.brand{display:flex;align-items:center;gap:22px}
+.hub{display:inline-flex;align-items:center;min-height:40px;padding:0 12px;color:#55ffcf;border:1px solid #3a554f;border-radius:12px;font-size:13px;font-weight:800;text-decoration:none;white-space:nowrap}
+.hub:hover,.hub:focus-visible{background:#55ffcf18;border-color:#55ffcf}
+body.game .logo{display:none}
+body.game canvas{cursor:crosshair;user-select:none;-webkit-touch-callout:none}
+@media(max-width:550px){.brand .logo{display:none}.hub{padding:0 9px;font-size:12px}header{padding:0 3%}}
+</style>
 <div id="stars"></div>
-<header><div class="logo"><svg width="32" height="32" viewBox="0 0 32 32"><path stroke="#55ffcf" stroke-width="5" stroke-linecap="round" d="M4 14v6m8-15v22m8-17v13m8-10v5"/></svg>BITDROP</div><span id="hud">0</span><div><button id="help" aria-label="Jak grać">?</button><button id="sound" aria-label="Dźwięk"></button><button id="pause" aria-label="Pauza">Ⅱ</button></div></header>
+<header><div class="brand"><a class="hub" href="https://staryagd1312.github.io/" aria-label="Wróć na stronę główną CWL Hub">← CWL HUB</a><div class="logo"><svg width="32" height="32" viewBox="0 0 32 32"><path stroke="#55ffcf" stroke-width="5" stroke-linecap="round" d="M4 14v6m8-15v22m8-17v13m8-10v5"/></svg>BITDROP</div></div><span id="hud">0</span><div><button id="help" aria-label="Jak grać">?</button><button id="sound" aria-label="Dźwięk"></button><button id="pause" aria-label="Pauza">Ⅱ</button></div></header>
 <main><div id="board"><canvas></canvas></div>
 <section><h1>BIT<em>DROP</em></h1><p>Zbijaj kafelki, zanim któryś dotknie dołu ekranu.</p>
 <label class="label" for="song">UTWÓR</label>
@@ -120,12 +127,12 @@ body.game main{gap:0}
 <input id="nick" required minlength="2" maxlength="16" autocomplete="nickname" placeholder="Wpisz nick" autocapitalize="off" spellcheck="false">
 <small>Nick będzie widoczny w rankingu. Użyj 2–16 liter, cyfr, _ lub -.</small>
 <div id="message" role="status"></div>
-<button disabled id="play" class="wide">▶ &nbsp; Zagraj</button><p class="hint">Dotykaj kafelków lub używaj klawiszy D F J K</p><div id="top"><div class="row"><div class="label">TOP 10 · WYBRANY UTWÓR</div><button id="reload" aria-label="Odśwież ranking">↻</button></div>
+<button disabled id="play" class="wide">▶ &nbsp; Zagraj</button><p class="hint">Klikaj kafelki myszką lub dotykaj ich na ekranie.</p><div id="top"><div class="row"><div class="label">TOP 10 · WYBRANY UTWÓR</div><button id="reload" aria-label="Odśwież ranking">↻</button></div>
 <ol id="rows"></ol><small id="status" role="status"></small><a id="link" target="_blank" rel="noopener">Otwórz ranking utworu ↗</a></div></section></main>
 <dialog><h2></h2><div id="info"></div><button id="again" class="wide primary"></button><button class="wide" id="home">Wróć do menu</button></dialog>
 <script type="module">
 
-const $=s=>document.querySelector(s),c=$('canvas'),g=c.getContext('2d'),dlg=$('dialog'),colors=['#aa79ff','#4deaff','#54ffbc','#ff71be'],keys='DFJK';
+const $=s=>document.querySelector(s),c=$('canvas'),g=c.getContext('2d'),dlg=$('dialog'),colors=['#aa79ff','#4deaff','#54ffbc','#ff71be'];
 const travel = 2
 const lanes = [0,2,1,3,2,0,1,2,3,1,0,3,1,2,0,3]
 const lane = i => lanes[i % lanes.length]
@@ -218,7 +225,7 @@ async function init(){
   select.onchange()
   lock(false)
   const host=location.hostname
-  let names=playlist
+  let names=playlist,entries=[]
   if(!names.length&&host.endsWith('.github.io')){
     const owner=host.split('.')[0]
     const repo=location.pathname.split('/').filter(Boolean).filter(v=>v!=='index.html')[0]||host
@@ -227,7 +234,7 @@ async function init(){
       const res=await fetch('https://api.github.com/repos/'+owner+'/'+repo+'/contents/',{signal:AbortSignal.timeout(9000)})
       if(!res.ok)throw Error()
       const files=await res.json()
-      names=files.filter(f=>f.type==='file'&&/\.(mp3|wav|m4a|ogg|flac)$/i.test(f.name)).map(f=>f.name)
+      entries=files; names=files.filter(f=>f.type==='file'&&/\.(mp3|wav|m4a|ogg|flac)$/i.test(f.name)).map(f=>f.name)
       try{localStorage.setItem(key,JSON.stringify(names))}catch{}
     }catch{
       try{names=JSON.parse(localStorage.getItem(key)||'[]')}catch{}
@@ -238,7 +245,9 @@ async function init(){
     const bytes=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(new URL(encodeURIComponent(file),location.href).href))
     const id=Array.from(new Uint8Array(bytes),v=>v.toString(16).padStart(2,'0')).join('')
     const name=file.replace(/[.][^.]+$/,'')
-    songs.push({id,name,file})
+    const entry=entries.find(x=>x.name===file)
+    const raw=entry?.download_url
+    songs.push({id,name,file,size:entry?.size,raw:raw?.startsWith('https://raw.githubusercontent.com/')?raw:null})
     select.add(new Option(name,id))
   }
 }
@@ -247,13 +256,36 @@ async function load(){
   stop()
   if(buffer)return
   if(song.id==='demo'){buffer=demo??=synth();return}
-  const res=await fetch(encodeURIComponent(song.file))
-  if(!res.ok)throw Error()
-  const b=await ac.decodeAudioData(await res.arrayBuffer())
-  const beats=detect(b)
-  if(!beats.length)throw Error()
-  song.beats=beats
-  buffer=b
+  let reason='Nie udało się pobrać utworu.'
+  for(const url of [encodeURIComponent(song.file),song.raw].filter(Boolean)){
+    const ctrl=new AbortController()
+    const timer=setTimeout(()=>ctrl.abort(),30000)
+    let bytes
+    try{
+      $('#message').textContent=url===song.raw?'Pobieram utwór bezpośrednio z GitHuba…':'Pobieram utwór…'
+      const res=await fetch(url,{cache:'no-cache',signal:ctrl.signal})
+      if(!res.ok){
+        reason=res.status===404?'Plik nie jest jeszcze dostępny. Odśwież stronę za chwilę.':'Błąd pobierania (HTTP '+res.status+'). Spróbuj ponownie.'
+        continue
+      }
+      bytes=await res.arrayBuffer()
+      if(!bytes.byteLength||song.size&&song.size!==bytes.byteLength||res.headers.get('content-type')?.includes('text/html')){
+        reason='Nie udało się pobrać całego pliku. Odśwież stronę i spróbuj ponownie.'
+        continue
+      }
+    }catch{reason='Pobieranie przerwane. Sprawdź połączenie i spróbuj ponownie.';continue}
+    finally{clearTimeout(timer)}
+    $('#message').textContent='Odczytuję dźwięk…'
+    let b
+    try{b=await ac.decodeAudioData(bytes)}
+    catch{reason='Przeglądarka nie odczytała dźwięku. Spróbuj pliku MP3 w innym kodowaniu.';break}
+    const beats=detect(b)
+    if(!beats.length){reason='Nie wykryłem rytmu w tym nagraniu.';break}
+    song.beats=beats
+    buffer=b
+    return
+  }
+  throw Object.assign(new Error(reason),{display:reason})
 }
 $('#listen').onclick=async()=>{
   if(source)return stop()
@@ -266,7 +298,7 @@ $('#listen').onclick=async()=>{
     source.start()
     $('#listen').textContent='Ⅱ'
     $('#message').textContent=''
-  }catch{$('#message').textContent='Nie udało się odtworzyć utworu.'}
+  }catch(e){$('#message').textContent=e.display||'Nie udało się odtworzyć utworu.'}
   finally{lock(false)}
 }
 async function play(){
@@ -301,14 +333,14 @@ async function play(){
     document.body.className='game'
     $('#message').textContent=''
     if(document.hidden)pause()
-  }catch{$('#message').textContent='Nie udało się rozpocząć gry. Sprawdź połączenie lub wybierz inny utwór.'}
+  }catch(e){$('#message').textContent=e.display||'Błąd startu gry ('+e.name+'). Odśwież stronę i spróbuj ponownie.'}
   finally{lock(false)}
 }
 $('#play').onclick=play
 nick.onkeydown=e=>{if(e.key==='Enter'){nick.blur();play()}}
 init()
 function popup(title,body,label,action){$('h2').textContent=title;$('#info').innerHTML=body;$('#again').textContent=label;$('#again').onclick=action;dlg.showModal()}
-$('#help').onclick=()=>{stop();$('#home').hidden=true;popup('Jak grać?','<p>Klikaj lub dotykaj spadających kafelków w dowolnej kolejności. Każdy daje 100 punktów. Co 500 punktów kafelki przyspieszają o 5% początkowej prędkości, maksymalnie do ×3. Muzyka zachowuje swoje tempo. Gdy choć jeden dotknie dołu ekranu, przegrywasz.</p><p>Klawisze D, F, J, K zbijają najniższy widoczny kafelek na odpowiednim torze od lewej. Spacja włącza pauzę.</p><p>Wybierz utwór i wpisz nick. W rankingu zostaje najlepszy wynik dla danego nicku i utworu.</p>','Rozumiem',()=>dlg.close())};
+$('#help').onclick=()=>{stop();$('#home').hidden=true;popup('Jak grać?','<p>Klikaj lub dotykaj spadających kafelków w dowolnej kolejności. Każdy daje 100 punktów. Co 500 punktów kafelki przyspieszają o 5% początkowej prędkości, maksymalnie do ×3. Muzyka zachowuje swoje tempo. Gdy choć jeden dotknie dołu ekranu, przegrywasz.</p><p>Na komputerze klikaj bezpośrednio w kafelki lewym przyciskiem myszy. Na telefonie stukaj w nie palcem. Aby zatrzymać grę, wybierz Ⅱ.</p><p>Wybierz utwór i wpisz nick. W rankingu zostaje najlepszy wynik dla danego nicku i utworu.</p>','Rozumiem',()=>dlg.close())};
 function pause(){if(mode!='game')return;mode='pause';ac.suspend();$('#home').hidden=false;popup('Pauza','<p>Seria × '+combo+' &nbsp; • &nbsp; '+score+' pkt</p>','Graj dalej',resume)}
 function resume(){dlg.close();ac.resume();mode='game'}
 $('#pause').onclick=pause;document.onvisibilitychange=()=>{if(document.hidden)pause()};
@@ -338,25 +370,36 @@ function updateHud(){
 function bottom(n,t){return round.bottom(n.t,t)}
 function expired(t){if(idx<notes.length&&bottom(notes[idx],t)>=1){finish(true);return true}return false}
 function tileHeight(){return Math.min(h*.195,w*.33)}
-function tap(l,y){
+function tap(x,y){
+ if(!Number.isFinite(x)||!Number.isFinite(y)||!w||!h)return;
+ const L=w/4,l=Math.floor(x/L),dx=x-l*L,H=tileHeight();
  if(mode!='game')return;let t=ac.currentTime-start;if(expired(t))return;
  for(let i=idx;i<notes.length;i++){
  let n=notes[i],b=h*bottom(n,t);if(b<=0)break;
- if(n.hit||n.l!==l||(y!==undefined&&(y>b+5||y<b-tileHeight()-5)))continue;
+ if(n.hit||n.l!==l)continue;
+ const r=Math.min(12,H/2,L*.455);
+ const rx=Math.max(0,Math.abs(dx-L/2)-(L*.455-r));
+ const ry=Math.max(0,Math.abs(y-(b-H/2))-(H/2-r));
+ if(rx*rx+ry*ry>r*r)continue;
  n.hit=true;flash[l]=t;hits++;combo=hits;score=hits*100;taps.push([i,t]);targetSpeed=round.hit(hits,t);updateHud();
  while(notes[idx]?.hit)idx++;break
  }}
-c.onpointerdown=e=>{e.preventDefault();let rect=c.getBoundingClientRect();tap(Math.floor((e.clientX-rect.left)*4/rect.width),e.clientY-rect.top)};
-document.onkeydown=e=>{if(e.repeat)return;if(e.code=='Space'&&['game','pause'].includes(mode)){e.preventDefault();mode=='game'?pause():resume()}else if(mode=='game'&&keys.includes(e.key.toUpperCase()))tap(keys.indexOf(e.key.toUpperCase()))};
+c.onpointerdown=e=>{
+ if(mode!=='game'||e.button!==0||!['mouse','touch','pen'].includes(e.pointerType))return
+ e.preventDefault()
+ const rect=c.getBoundingClientRect()
+ tap((e.clientX-rect.left)*w/rect.width,(e.clientY-rect.top)*h/rect.height)
+}
+c.oncontextmenu=e=>e.preventDefault()
 function box(x,y,a,b,r,color){g.fillStyle=color;g.beginPath();g.roundRect(x,y,a,b,r);g.fill()}
 function draw(ms){
 requestAnimationFrame(draw);if(mode=='pause'||mode=='done')return;
 let ratio=Math.min(2,devicePixelRatio);if(w!=c.clientWidth||h!=c.clientHeight){w=c.clientWidth;h=c.clientHeight;c.width=w*ratio;c.height=h*ratio;g.scale(ratio,ratio)}
-let idle=mode=='menu',mini=h<300&&idle,t=idle?ms/1000:ac.currentTime-start,L=w/4,H=tileHeight();
+let idle=mode=='menu',t=idle?ms/1000:ac.currentTime-start,L=w/4,H=tileHeight();
 g.clearRect(0,0,w,h);g.textAlign='center';g.textBaseline='middle';
 for(let i=0;i<4;i++){let x=i*L,col=colors[i],lit=!idle&&t-flash[i]<.14;
 let bg=g.createLinearGradient(0,0,0,h);bg.addColorStop(0,col+'05');bg.addColorStop(1,col+(lit?'77':'20'));g.fillStyle=bg;g.fillRect(x,0,L,h);g.fillStyle='#ffffff18';g.fillRect(x,0,1,h);
-g.font='bold '+(mini?14:22)+'px Arial';g.fillStyle=col+'aa';g.fillText(keys[i],x+L/2,h-(mini?12:26))}
+}
 function tile(l,b){let col=colors[l],x=l*L+L*.045,a=L*.91,y=b-H;
 g.shadowBlur=16;g.shadowColor=col+'66';let fill=g.createLinearGradient(0,y,0,b);fill.addColorStop(0,col);fill.addColorStop(1,col+'be');box(x,y,a,H,12,fill);g.shadowBlur=0;box(x+7,y+3,a-14,3,2,'#ffffff77');box(x+a*.35,y+H*.5-2,a*.3,4,2,'#10102042')}
 if(idle){[2,0,3,1,2,0].forEach((l,i)=>tile(l,h*(.12+i*.139+.019*Math.sin(t*1.6+i))))}
